@@ -62,6 +62,20 @@ def _slug_id(raw: str) -> str:
     return clean or f"acct-{int(time.time())}"
 
 
+def _is_non_public_ip(ip: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
+    if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped is not None:
+        ip = ip.ipv4_mapped
+    return (
+        not ip.is_global
+        or ip.is_private
+        or ip.is_loopback
+        or ip.is_link_local
+        or ip.is_multicast
+        or ip.is_reserved
+        or ip.is_unspecified
+    )
+
+
 def _is_public_http_url(url: str) -> tuple[bool, str]:
     parsed = urllib.parse.urlparse(url)
     if parsed.scheme not in ("http", "https"):
@@ -73,7 +87,7 @@ def _is_public_http_url(url: str) -> tuple[bool, str]:
         return False, f"Refusing SSRF-sensitive local hostname {host!r}."
     try:
         ip = ipaddress.ip_address(host)
-        if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_multicast or ip.is_reserved:
+        if _is_non_public_ip(ip):
             return False, f"Refusing SSRF-sensitive IP address {host!r}."
     except ValueError:
         try:
@@ -81,7 +95,7 @@ def _is_public_http_url(url: str) -> tuple[bool, str]:
             for info in infos:
                 cand = info[4][0]
                 ip = ipaddress.ip_address(cand)
-                if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_multicast or ip.is_reserved:
+                if _is_non_public_ip(ip):
                     return False, f"Host {host!r} resolves to non-public IP {cand!r}."
         except OSError:
             pass
@@ -324,7 +338,7 @@ class GoogleAnalyticsClient:
     def _client(self) -> httpx.Client:
         if self._http is not None:
             return self._http
-        return httpx.Client(timeout=20.0, follow_redirects=True)
+        return httpx.Client(timeout=20.0, follow_redirects=False)
 
     def _policy(self) -> AnalyticsPolicy:
         return load_policy(self.vault.config_dir)
@@ -1006,30 +1020,48 @@ class GoogleAnalyticsClient:
                 url = str(raw_url or "").strip()
                 if not url:
                     continue
-                if not self._allow_private_audit_urls:
-                    ok_url, reason = _is_public_http_url(url)
-                    if not ok_url:
-                        audits.append(
-                            {
-                                "url": url,
-                                "passed": False,
-                                "status_code": 0,
-                                "issues": [reason],
-                                "measurement_ids": [],
-                                "gtm_ids": [],
-                                "privacy_flags": {},
-                            }
-                        )
-                        continue
+                current_url = url
+                blocked_reason = ""
+                resp: httpx.Response | None = None
                 try:
-                    resp = client.get(url)
-                    audit = self.inspect_html_tags(
-                        url=url,
-                        html_text=resp.text,
-                        status_code=resp.status_code,
-                        final_url=str(resp.url),
-                        expected_measurement_id=expected_measurement_id,
-                    )
+                    for hop in range(6):
+                        if not self._allow_private_audit_urls:
+                            ok_url, reason = _is_public_http_url(current_url)
+                            if not ok_url:
+                                blocked_reason = (
+                                    f"Redirect blocked by SSRF guard: {reason}" if hop > 0 else reason
+                                )
+                                break
+                        resp = client.get(current_url, follow_redirects=False)
+                        if resp.status_code in (301, 302, 303, 307, 308) and resp.headers.get("location"):
+                            if hop >= 5:
+                                raise RuntimeError("Too many redirects (>5) during tag audit.")
+                            current_url = urllib.parse.urljoin(str(resp.url), resp.headers["location"])
+                            continue
+                        break
+
+                    if blocked_reason:
+                        audit = {
+                            "url": url,
+                            "final_url": current_url,
+                            "status_code": 0,
+                            "measurement_ids": [],
+                            "gtm_ids": [],
+                            "privacy_flags": {},
+                            "issues": [blocked_reason],
+                            "recommendations": [],
+                            "passed": False,
+                            "audited_at": dt.datetime.now(dt.timezone.utc).isoformat(),
+                        }
+                    else:
+                        assert resp is not None
+                        audit = self.inspect_html_tags(
+                            url=url,
+                            html_text=resp.text,
+                            status_code=resp.status_code,
+                            final_url=str(resp.url),
+                            expected_measurement_id=expected_measurement_id,
+                        )
                 except Exception as exc:
                     audit = {
                         "url": url,

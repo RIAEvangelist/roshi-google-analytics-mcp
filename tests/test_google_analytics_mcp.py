@@ -5,6 +5,9 @@ from __future__ import annotations
 import http.client
 import json
 import os
+import re
+import shutil
+import subprocess
 import threading
 from pathlib import Path
 
@@ -478,3 +481,82 @@ def test_mcp_tool_wrappers_smoke(isolated_env: Path, tmp_path: Path) -> None:
 
     props = json.loads(manage_properties(action="list_properties"))
     assert props["status"] == "ok"
+
+
+def test_dashboard_html_js_syntax_and_responsive_css(isolated_env: Path, tmp_path: Path) -> None:
+    v = AnalyticsVault()
+    srv, port, _ = build_analytics_http_server(vault=v, host="127.0.0.1", port=0)
+    t = threading.Thread(target=srv.serve_forever, daemon=True)
+    t.start()
+    try:
+        c = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+        c.request("GET", "/")
+        resp = c.getresponse()
+        html = resp.read().decode("utf-8")
+        c.close()
+    finally:
+        srv.shutdown()
+        srv.server_close()
+
+    assert resp.status == 200
+    assert '""": "&quot;"' not in html
+    assert ".studio-grid > * { min-width: 0;" in html
+    assert "overflow-wrap: anywhere;" in html
+
+    scripts = re.findall(r"<script[^>]*>(.*?)</script>", html, flags=re.DOTALL | re.IGNORECASE)
+    assert len(scripts) >= 1
+    node_bin = shutil.which("node")
+    if node_bin:
+        for idx, code in enumerate(scripts):
+            js_file = tmp_path / f"dashboard_script_{idx}.js"
+            js_file.write_text(code, encoding="utf-8")
+            proc = subprocess.run([node_bin, "--check", str(js_file)], capture_output=True, text=True)
+            assert proc.returncode == 0, f"JS syntax error in script #{idx}: {proc.stderr}"
+
+
+def test_verify_site_tags_blocks_ssrf_open_redirects_and_cgnat(isolated_env: Path) -> None:
+    v = AnalyticsVault()
+    requested_urls: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        url = str(request.url)
+        requested_urls.append(url)
+        if url == "https://public.example/redir-local":
+            return httpx.Response(302, headers={"Location": "http://127.0.0.1:8827/api/v1/hosting/share"})
+        if url == "https://public.example/redir-cgnat":
+            return httpx.Response(302, headers={"Location": "http://100.64.0.1/internal"})
+        if url == "https://public.example/old":
+            return httpx.Response(302, headers={"Location": "https://public.example/new"})
+        if url == "https://public.example/new":
+            return httpx.Response(
+                200,
+                text="<script async src='https://www.googletagmanager.com/gtag/js?id=G-REDIR99'></script>",
+            )
+        return httpx.Response(500, text="unexpected internal fetch")
+
+    # Even if caller passes a client with follow_redirects=True, verify_site_tags MUST enforce per-hop SSRF checks
+    http_client = httpx.Client(transport=httpx.MockTransport(handler), follow_redirects=True)
+    client = GoogleAnalyticsClient(vault=v, http_client=http_client)
+
+    res = client.verify_site_tags(
+        urls=[
+            "https://public.example/redir-local",
+            "https://public.example/redir-cgnat",
+            "http://100.64.0.1/direct",
+            "http://[::ffff:127.0.0.1]/mapped",
+            "https://public.example/old",
+        ],
+        expected_measurement_id="G-REDIR99",
+    )
+    assert res["audited_count"] == 5
+    assert res["passed_count"] == 1
+    assert res["failed_count"] == 4
+
+    for idx in range(4):
+        assert res["audits"][idx]["passed"] is False
+        assert "SSRF" in res["audits"][idx]["issues"][0]
+        assert "raw_snippet" not in res["audits"][idx]
+
+    assert res["audits"][4]["passed"] is True
+    assert res["audits"][4]["final_url"] == "https://public.example/new"
+    assert not any("127.0.0.1" in u or "100.64.0.1" in u for u in requested_urls)

@@ -42,13 +42,15 @@ def render_dashboard_html() -> str:
     color-scheme: dark;
   }}
   * {{ box-sizing: border-box; }}
+  html, body {{ max-width: 100%; overflow-x: hidden; }}
   body {{
     margin: 0; min-height: 100vh;
     background: radial-gradient(circle at 18% 0%, #122139 0%, #08101c 58%);
     color: var(--text);
     font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   }}
-  .mono {{ font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }}
+  .mono {{ font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow-wrap: anywhere; word-break: break-word; }}
+  pre, code {{ max-width: 100%; overflow-wrap: anywhere; }}
   header {{
     position: sticky; top: 0; z-index: 20;
     backdrop-filter: blur(12px);
@@ -57,10 +59,11 @@ def render_dashboard_html() -> str:
     padding: 10px 18px;
     display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
   }}
-  .brand {{ display: flex; align-items: center; gap: 11px; }}
-  .brand img {{ width: 38px; height: 38px; object-fit: contain; }}
-  .brand h1 {{ margin: 0; font-size: 16px; color: #f8fafc; }}
-  .brand small {{ display: block; font-size: 11.5px; color: var(--muted); }}
+  .brand {{ display: flex; align-items: center; gap: 11px; min-width: 0; max-width: 100%; }}
+  .brand > div {{ min-width: 0; }}
+  .brand img {{ width: 38px; height: 38px; object-fit: contain; flex-shrink: 0; }}
+  .brand h1 {{ margin: 0; font-size: 16px; color: #f8fafc; overflow-wrap: anywhere; }}
+  .brand small {{ display: block; font-size: 11.5px; color: var(--muted); overflow-wrap: anywhere; }}
   .hdr-actions {{ display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }}
   .pill {{
     display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;
@@ -91,16 +94,18 @@ def render_dashboard_html() -> str:
   }}
   nav.tabs button.active {{ color: var(--gold-bright); border-bottom-color: var(--gold); background: rgba(212, 168, 83, 0.08); }}
   .studio-grid {{
-    max-width: 1480px; margin: 0 auto; padding: 16px 18px 44px;
-    display: grid; gap: 16px; grid-template-columns: 270px 1fr 310px; align-items: start;
+    max-width: 1480px; width: 100%; margin: 0 auto; padding: 16px 18px 44px;
+    display: grid; gap: 16px; grid-template-columns: 270px minmax(0, 1fr) 310px; align-items: start;
   }}
+  .studio-grid > * {{ min-width: 0; max-width: 100%; }}
   @media (max-width: 1120px) {{
-    .studio-grid {{ grid-template-columns: 1fr; }}
+    .studio-grid {{ grid-template-columns: minmax(0, 1fr); padding: 12px 12px 36px; }}
   }}
   .card {{
     background: linear-gradient(180deg, rgba(16, 28, 48, 0.94), rgba(11, 20, 35, 0.96));
     border: 1px solid var(--border-soft); border-radius: 14px; padding: 15px 16px;
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.32); margin-bottom: 14px;
+    min-width: 0; max-width: 100%;
   }}
   .card.gold-edge {{ border-color: var(--border); }}
   .card h2 {{ margin: 0 0 10px; font-size: 14px; color: var(--gold-bright); }}
@@ -109,7 +114,7 @@ def render_dashboard_html() -> str:
   .kv .v {{ color: var(--text); word-break: break-word; }}
   .tab-panel {{ display: none; }}
   .tab-panel.active {{ display: block; }}
-  .table-wrap {{ overflow-x: auto; border: 1px solid var(--border-soft); border-radius: 10px; }}
+  .table-wrap {{ overflow-x: auto; max-width: 100%; border: 1px solid var(--border-soft); border-radius: 10px; }}
   table {{ width: 100%; border-collapse: collapse; font-size: 12.5px; }}
   th, td {{ text-align: left; padding: 8px 10px; border-bottom: 1px solid rgba(148, 163, 184, 0.1); }}
   th {{ background: rgba(8, 16, 28, 0.72); color: var(--muted); font-size: 11px; text-transform: uppercase; }}
@@ -273,8 +278,8 @@ def render_dashboard_html() -> str:
     <section class="tab-panel" id="tab-vault">
       <div class="card">
         <h2>SQLite FTS5 Vault Search</h2>
-        <div style="display:flex;gap:8px;margin-bottom:12px;">
-          <input id="vault-q" placeholder="Search properties, streams, G-... tags, reports..." />
+        <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
+          <input id="vault-q" style="flex:1 1 160px;min-width:0;" placeholder="Search properties, streams, G-... tags, reports..." />
           <button id="btn-search-vault" class="gold">Search</button>
         </div>
         <div class="table-wrap">
@@ -371,7 +376,7 @@ function switchTab(name) {{
 document.querySelectorAll("nav.tabs button").forEach((b) => b.addEventListener("click", () => switchTab(b.dataset.tab)));
 
 function esc(s) {{
-  return String(s ?? "").replace(/[&<>\"']/g, (c) => ({{ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }}[c]));
+  return String(s ?? "").replace(/[&<>\\"']/g, (c) => ({{ "&": "&amp;", "<": "&lt;", ">": "&gt;", '\\"': "&quot;", "'": "&#39;" }}[c]));
 }}
 
 async function refreshState() {{
