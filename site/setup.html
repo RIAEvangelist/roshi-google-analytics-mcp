@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Setup &amp; CLI — Roshi's Google Analytics MCP</title>
+<link rel="icon" href="assets/logo.png" />
+<style>
+  :root { --bg:#08101c; --panel:#0d1728; --gold:#d4a853; --cyan:#38bdf8; --text:#e8eef7; --muted:#93a4bd; }
+  body { margin:0; background:var(--bg); color:var(--text); font:16px/1.6 system-ui,-apple-system,Segoe UI,sans-serif; }
+  nav { display:flex; align-items:center; justify-content:space-between; padding:14px 24px; background:#091323; border-bottom:1px solid rgba(212,168,83,0.22); }
+  nav a { color:var(--text); text-decoration:none; margin-left:18px; font-weight:600; font-size:14px; }
+  nav a:hover, nav a.active { color:var(--gold); }
+  .wrap { max-width:960px; margin:0 auto; padding:28px 20px 60px; }
+  pre { background:#050b14; padding:14px; border-radius:10px; overflow:auto; border:1px solid rgba(148,163,184,0.2); }
+  h1, h2 { color:var(--gold); }
+  code { color:#bae6fd; }
+</style>
+</head>
+<body>
+<nav>
+  <strong style="color:var(--gold);">Roshi's Google Analytics MCP</strong>
+  <div>
+    <a href="index.html">Home</a>
+    <a href="capabilities.html">Capabilities</a>
+    <a class="active" href="setup.html">Setup &amp; CLI</a>
+    <a href="security.html">Security &amp; Policy</a>
+  </div>
+</nav>
+<div class="wrap">
+  <h1>Setup &amp; CLI</h1>
+  <h2>1. Connect Credentials</h2>
+  <pre><code>roshi-google-analytics-cli accounts add-service-account "TWiN GA4" --json-file ./sa.json --default
+roshi-google-analytics-cli doctor</code></pre>
+  <h2>2. Run Reports, Tag Audits &amp; Vault Search</h2>
+  <pre><code>roshi-google-analytics-cli properties list
+roshi-google-analytics-cli report --property-id 123456789 --metrics activeUsers,screenPageViews
+roshi-google-analytics-cli verify-tags https://example.org --expected G-XXXXXXXXXX
+roshi-google-analytics-cli vault search "G-XXXXXXXXXX"</code></pre>
+</div>
+</body>
+</html>

@@ -1,0 +1,8 @@
+# Roshi's Google Analytics MCP Rules
+
+- **Dry-run first for all mutating or live-hit tools**: `create_stream`, `create_key_event`, `create_custom_dimension`, live Measurement Protocol `/mp/collect` hits (`send_mp_event`), and vault deletions MUST default to `dry_run=True, confirm=False`. Only pass `dry_run=False, confirm=True` when the user explicitly confirmed that exact action in the current turn.
+- **Never leak credentials, private keys, tokens, or cookies**: Never display, log, or commit Service Account `private_key` values, OAuth `refresh_token`/`client_secret`, Measurement Protocol `api_secret`, Google cookies, or Intranet Bearer tokens.
+- **Respect CLI-locked privacy & PII policy (`PolicyLockedError` / `PolicyViolationError`)**: Never bypass `policy.py` ignored properties/paths/dimensions or `pii_query_guard`, and never unlock a CLI-locked policy from an MCP tool.
+- **Keep private state & vaults strictly outside source repositories**: Store state, encrypted credentials, SQLite FTS5 vault (`vault/analytics.db`), exports, and logs under `%LOCALAPPDATA%\TWiN\Roshi-MCP\google-analytics\` (`ROSHI_GOOGLE_ANALYTICS_HOME` / `TWIN_ROSHI_HOME`).
+- **Never steal OS window focus**: Use TWiN's Bridge silently for web checks and never launch/focus interactive Chrome/Edge windows unless the user explicitly runs `open_dashboard` or interactive sign-in.
+- **Canonical HTTPS Hostname ONLY & On-Demand Policy**: Always surface `https://roshi.analytics.local/` (port `8827`, never raw `127.0.0.1`). Register with Server Manager with `auto_start=False` (Core Boot Quartet handles auto-start).

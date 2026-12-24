@@ -1,0 +1,14 @@
+{
+  "name": "roshi-google-analytics-mcp",
+  "version": "0.1.0",
+  "description": "Roshi's Google Analytics MCP — 100% local GA4 Admin & Data API, Measurement Protocol v2, gtag.js tag auditor, TWiN's Bridge helper, and SHA-256 FTS5 analytics vault.",
+  "author": {
+    "name": "RIAEvangelist (Roshi)",
+    "url": "https://github.com/RIAEvangelist"
+  },
+  "repository": "https://github.com/RIAEvangelist/roshi-google-analytics-mcp",
+  "homepage": "https://riaevangelist.github.io/roshi-google-analytics-mcp/",
+  "license": "MIT",
+  "keywords": ["google-analytics", "ga4", "measurement-protocol", "gtag", "fts5", "mcp", "local-first"],
+  "mcpServers": "./.claude-plugin/mcp.json"
+}

@@ -1,0 +1,19 @@
+{
+  "name": "roshi-google-analytics-mcp-marketplace",
+  "owner": {
+    "name": "RIAEvangelist (Roshi)",
+    "url": "https://github.com/RIAEvangelist"
+  },
+  "metadata": {
+    "description": "Official plugin marketplace for Roshi's Google Analytics MCP — local GA4 Admin & Data API, Measurement Protocol v2, gtag.js tag auditor, and SHA-256 FTS5 analytics vault.",
+    "version": "0.1.0"
+  },
+  "plugins": [
+    {
+      "name": "roshi-google-analytics-mcp",
+      "description": "100% local GA4 Admin & Data API, Measurement Protocol v2, gtag.js tag auditor, TWiN's Bridge helper, and SHA-256 FTS5 analytics vault.",
+      "version": "0.1.0",
+      "source": "./"
+    }
+  ]
+}

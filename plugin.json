@@ -1,0 +1,25 @@
+{
+  "name": "roshi-google-analytics-mcp",
+  "displayName": "Roshi's Google Analytics MCP",
+  "version": "0.1.0",
+  "description": "100% local GA4 Admin & Data API, Measurement Protocol v2, gtag.js tag auditor, TWiN's Bridge helper, SHA-256 FTS5 analytics vault, CLI, and localhost studio dashboard.",
+  "author": {
+    "name": "RIAEvangelist (Roshi)",
+    "url": "https://github.com/RIAEvangelist"
+  },
+  "homepage": "https://riaevangelist.github.io/roshi-google-analytics-mcp/",
+  "repository": "https://github.com/RIAEvangelist/roshi-google-analytics-mcp",
+  "logo": "assets/logo.png",
+  "daemon": {
+    "port": 8827,
+    "hostname": "roshi.analytics.local",
+    "health_path": "/api/v1/health",
+    "args": ["-m", "google_analytics_mcp.cli", "hosting", "serve"]
+  },
+  "suggestedPrompts": [
+    "Run analytics_doctor and inspect my Google Analytics 4 accounts, properties, and web data streams",
+    "Run a 28-day GA4 rollup report across all properties and export a SHA-256 verified CSV bundle",
+    "Audit our live site URLs for GA4 G-... measurement tags, GTM containers, and privacy consent flags",
+    "Validate a Measurement Protocol v2 event against /debug/mp/collect without firing live hits"
+  ]
+}

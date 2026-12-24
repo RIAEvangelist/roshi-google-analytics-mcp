@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Roshi's Google Analytics MCP — Local-First GA4 &amp; Tag Sanctuary</title>
+<link rel="icon" href="assets/logo.png" />
+<style>
+  :root { --bg:#08101c; --panel:#0d1728; --gold:#d4a853; --cyan:#38bdf8; --text:#e8eef7; --muted:#93a4bd; }
+  body { margin:0; background:var(--bg); color:var(--text); font:16px/1.6 system-ui,-apple-system,Segoe UI,sans-serif; }
+  nav { display:flex; align-items:center; justify-content:space-between; padding:14px 24px; background:#091323; border-bottom:1px solid rgba(212,168,83,0.22); }
+  nav a { color:var(--text); text-decoration:none; margin-left:18px; font-weight:600; font-size:14px; }
+  nav a:hover, nav a.active { color:var(--gold); }
+  .wrap { max-width:1040px; margin:0 auto; padding:28px 20px 60px; }
+  .hero img { width:100%; height:auto; border-radius:16px; border:1px solid rgba(212,168,83,0.28); }
+  .notice { margin:20px 0; padding:14px 18px; border-radius:12px; background:rgba(56,189,248,0.1); border:1px solid rgba(56,189,248,0.35); }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:16px; margin-top:20px; }
+  .card { background:var(--panel); border:1px solid rgba(148,163,184,0.18); border-radius:12px; padding:18px; text-decoration:none; color:var(--text); display:block; }
+  .card:hover { border-color:var(--gold); }
+  .card h3 { margin:0 0 6px; color:var(--gold); }
+  code { color:#bae6fd; background:rgba(56,189,248,0.1); padding:0.1em 0.38em; border-radius:6px; font-size:0.9em; }
+  pre { background:#050b14; padding:14px; border-radius:10px; overflow:auto; border:1px solid rgba(148,163,184,0.2); }
+  pre code { background:none; padding:0; }
+  footer { border-top:1px solid rgba(212,168,83,0.2); padding:20px; text-align:center; color:var(--muted); font-size:14px; }
+  footer a { color:var(--cyan); text-decoration:none; }
+</style>
+</head>
+<body>
+<nav>
+  <strong style="color:var(--gold);">Roshi's Google Analytics MCP <small style="color:var(--muted);font-weight:500;">v0.1.0</small></strong>
+  <div>
+    <a class="active" href="index.html">Home</a>
+    <a href="capabilities.html">Capabilities</a>
+    <a href="setup.html">Setup &amp; CLI</a>
+    <a href="security.html">Security &amp; Policy</a>
+    <a href="https://github.com/RIAEvangelist/roshi-google-analytics-mcp" target="_blank" rel="noopener">GitHub ↗</a>
+  </div>
+</nav>
+<div class="wrap">
+  <div class="hero"><img src="assets/roshi-google-analytics-mcp-header.png" alt="Roshi's Google Analytics MCP" /></div>
+  <div class="notice"><strong>100% Local-First Software (v0.1.0):</strong> Runs locally on Windows, macOS, and Linux for Antigravity, Claude Code, Codex, Hermes, OpenClaw, and VS Code. Served canonically at <code>https://roshi.analytics.local/</code> (port <code>8827</code>, <code>auto_start=False</code> on-demand).</div>
+  <div class="grid">
+    <a class="card" href="capabilities.html"><h3>GA4 Admin, Data &amp; Rollups</h3><p style="color:var(--muted);">Inspect accounts, properties, streams, quotas &amp; key events, run standard/realtime/rollup reports, and archive CSV/JSON with SHA-256 checksums.</p></a>
+    <a class="card" href="setup.html"><h3>gtag.js Auditor &amp; MP v2</h3><p style="color:var(--muted);">Verify live site <code>G-...</code> and <code>GTM-...</code> tags, privacy flags, and validate Measurement Protocol v2 payloads against <code>/debug/mp/collect</code>.</p></a>
+    <a class="card" href="security.html"><h3>DPAPI Vault &amp; CLI-Locked Policy</h3><p style="color:var(--muted);">DPAPI/PBKDF2 encrypted credentials, PII query guard, strict <code>dry_run=True</code> mutations, and <code>local_only</code> + opt-in LAN QR sharing.</p></a>
+  </div>
+  <h2 style="margin-top:28px;color:var(--gold);">Quick Install</h2>
+  <pre><code>git clone https://github.com/RIAEvangelist/roshi-google-analytics-mcp.git
+cd roshi-google-analytics-mcp
+pip install -e .
+roshi-google-analytics-cli doctor</code></pre>
+</div>
+<footer>
+  Roshi's Google Analytics MCP v0.1.0 · Canonical URL: <code>https://roshi.analytics.local/</code> ·
+  <a href="https://github.com/RIAEvangelist/roshi-google-analytics-mcp" target="_blank" rel="noopener">GitHub Repository</a> · MIT License
+</footer>
+</body>
+</html>
