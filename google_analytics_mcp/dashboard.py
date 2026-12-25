@@ -16,7 +16,7 @@ from . import CANONICAL_HOSTNAME, CANONICAL_URL, DISPLAY_NAME, __version__
 
 def render_dashboard_html() -> str:
     return f"""<!DOCTYPE html>
-<html lang="en">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
@@ -43,6 +43,18 @@ def render_dashboard_html() -> str:
   }}
   * {{ box-sizing: border-box; }}
   html, body {{ max-width: 100%; overflow-x: hidden; }}
+  .sr-only {{
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+  }}
+  .skip-link {{
+    position: fixed; top: -120px; left: 14px; z-index: 9999;
+    background: var(--gold-bright); color: #08101c; font-weight: 700;
+    padding: 9px 14px; border-radius: 10px; text-decoration: none;
+  }}
+  .skip-link:focus {{ top: 10px; outline: 2px solid #fff; outline-offset: 2px; }}
+  :focus-visible {{ outline: 2px solid var(--gold-bright); outline-offset: 2px; }}
+  [dir="rtl"] th, [dir="rtl"] td, [dir="rtl"] caption {{ text-align: right; }}
   body {{
     margin: 0; min-height: 100vh;
     background: radial-gradient(circle at 18% 0%, #122139 0%, #08101c 58%);
@@ -142,10 +154,18 @@ def render_dashboard_html() -> str:
   @keyframes malletTap {{ 0%,100%{{transform:rotate(14deg)}} 42%{{transform:rotate(-16deg)}} 58%{{transform:rotate(8deg)}} }}
   @keyframes mokuPulse {{ 0%,40%,100%{{transform:scale(1)}} 46%{{transform:scale(1.04,0.96)}} }}
   @keyframes mokuRipple {{ 0%,40%{{transform:scale(0.65);opacity:0}} 48%{{opacity:0.75}} 100%{{transform:scale(1.65);opacity:0}} }}
+  @media (prefers-reduced-motion: reduce) {{
+    *, *::before, *::after {{
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }}
+  }}
 </style>
 </head>
 <body>
-<div id="mokugyo-overlay">
+<a class="skip-link" href="#mainStage" data-i18n="skip_main">Skip to live Google Analytics Studio workspace</a>
+<div id="mokugyo-overlay" role="status" aria-live="polite" aria-atomic="true">
   <div class="moku-stage">
     <div class="moku-ring"></div>
     <img class="moku-bell" src="/assets/mokugyo.png" alt="Mokugyo" />
@@ -154,34 +174,41 @@ def render_dashboard_html() -> str:
   <div style="color:var(--gold-bright);font-weight:700;font-size:13px;">Loading Roshi's Google Analytics Studio…</div>
 </div>
 
-<header>
+<header role="banner">
   <div class="brand">
     <img src="/assets/logo.png" alt="Roshi Google Analytics" />
     <div>
-      <h1>{DISPLAY_NAME} <span class="mono" style="font-size:12px;color:var(--muted);">v{__version__}</span></h1>
+      <h1><span data-i18n="studio_title">{DISPLAY_NAME}</span> <span class="mono" style="font-size:12px;color:var(--muted);">v{__version__}</span></h1>
       <small>GA4 Admin &amp; Data API · Measurement Protocol v2 · gtag.js Auditor · SHA-256 FTS5 Vault · <span class="mono">{CANONICAL_URL}</span></small>
     </div>
   </div>
   <div class="hdr-actions">
+    <label class="sr-only" for="studioLangSelect">Language</label>
+    <select id="studioLangSelect" aria-label="Select Studio language" style="width:auto;padding:5px 8px;font-size:12px;">
+      <option value="en">EN</option><option value="es">ES</option><option value="fr">FR</option>
+      <option value="de">DE</option><option value="ja">JA</option><option value="ko">KO</option>
+      <option value="zh">ZH</option><option value="ar">AR</option><option value="pt">PT</option><option value="hi">HI</option>
+    </select>
     <span class="pill cyan" id="pill-hosting">local_only</span>
     <span class="pill ok" id="pill-vault">Vault Ready</span>
     <span class="pill" id="pill-policy">PII Guard: ON</span>
-    <button id="btn-refresh" class="gold">Refresh</button>
-    <button id="btn-install-app" style="display:none;" class="cyan">Install App</button>
+    <button type="button" id="btn-refresh" class="gold">Refresh</button>
+    <button type="button" id="btn-install-app" style="display:none;" class="cyan">Install App</button>
   </div>
 </header>
 
-<nav class="tabs">
-  <button class="active" data-tab="overview">Overview</button>
-  <button data-tab="properties">Properties &amp; Streams</button>
-  <button data-tab="auditor">Tag Auditor</button>
-  <button data-tab="vault">Vault &amp; Exports</button>
-  <button data-tab="hosting">Hosting &amp; Policy</button>
+<div id="studioLiveStatus" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+<nav id="studioTabs" class="tabs" role="tablist" aria-label="Google Analytics Studio sections">
+  <button id="tab-btn-overview" type="button" role="tab" aria-selected="true" aria-controls="tab-overview" tabindex="0" class="active" data-tab="overview">Overview</button>
+  <button id="tab-btn-properties" type="button" role="tab" aria-selected="false" aria-controls="tab-properties" tabindex="-1" data-tab="properties">Properties &amp; Streams</button>
+  <button id="tab-btn-auditor" type="button" role="tab" aria-selected="false" aria-controls="tab-auditor" tabindex="-1" data-tab="auditor">Tag Auditor</button>
+  <button id="tab-btn-vault" type="button" role="tab" aria-selected="false" aria-controls="tab-vault" tabindex="-1" data-tab="vault">Vault &amp; Exports</button>
+  <button id="tab-btn-hosting" type="button" role="tab" aria-selected="false" aria-controls="tab-hosting" tabindex="-1" data-tab="hosting">Hosting &amp; Policy</button>
 </nav>
 
 <div class="studio-grid">
   <!-- Left Rail -->
-  <aside>
+  <aside aria-label="Vault telemetry and connected credentials">
     <div class="card gold-edge">
       <h2>Vault Telemetry</h2>
       <div class="kv" id="kv-vault">
@@ -199,8 +226,8 @@ def render_dashboard_html() -> str:
   </aside>
 
   <!-- Center Workspace -->
-  <main>
-    <section class="tab-panel active" id="tab-overview">
+  <main id="mainStage" tabindex="-1">
+    <section class="tab-panel active" id="tab-overview" role="tabpanel" aria-labelledby="tab-btn-overview">
       <div class="card gold-edge" id="onboarding-card">
         <h2>Local-First GA4 &amp; Tag Sanctuary</h2>
         <p style="margin:0 0 12px;color:var(--muted);font-size:13px;">
@@ -208,90 +235,96 @@ def render_dashboard_html() -> str:
           strict <span class="mono">dry_run=True</span> write protection, and SHA-256 FTS5 analytics archival.
         </p>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button class="gold" onclick="switchTab('auditor')">Audit Site gtag.js</button>
-          <button class="cyan" onclick="switchTab('vault')">Search Vault</button>
-          <button onclick="switchTab('hosting')">LAN QR &amp; Policy</button>
+          <button type="button" class="gold" onclick="switchTab('auditor')">Audit Site gtag.js</button>
+          <button type="button" class="cyan" onclick="switchTab('vault')">Search Vault</button>
+          <button type="button" onclick="switchTab('hosting')">LAN QR &amp; Policy</button>
         </div>
       </div>
       <div class="card">
         <h2>Recent Reports</h2>
-        <div class="table-wrap">
+        <div class="table-wrap" role="region" tabindex="0" aria-label="Recent reports">
           <table>
-            <thead><tr><th>Report ID</th><th>Property</th><th>Type</th><th>Rows</th><th>SHA-256</th></tr></thead>
+            <caption class="sr-only">Recent GA4 reports stored in local vault</caption>
+            <thead><tr><th scope="col">Report ID</th><th scope="col">Property</th><th scope="col">Type</th><th scope="col">Rows</th><th scope="col">SHA-256</th></tr></thead>
             <tbody id="tbl-reports"><tr><td colspan="5" style="color:var(--muted);">No reports vaulted yet.</td></tr></tbody>
           </table>
         </div>
       </div>
     </section>
 
-    <section class="tab-panel" id="tab-properties">
+    <section class="tab-panel" id="tab-properties" role="tabpanel" aria-labelledby="tab-btn-properties" hidden>
       <div class="card">
         <h2>Synced GA4 Properties</h2>
-        <div class="table-wrap">
+        <div class="table-wrap" role="region" tabindex="0" aria-label="Synced GA4 properties">
           <table>
-            <thead><tr><th>Property ID</th><th>Name</th><th>Type</th><th>Time Zone</th><th>Currency</th></tr></thead>
+            <caption class="sr-only">Synced GA4 properties</caption>
+            <thead><tr><th scope="col">Property ID</th><th scope="col">Name</th><th scope="col">Type</th><th scope="col">Time Zone</th><th scope="col">Currency</th></tr></thead>
             <tbody id="tbl-props"><tr><td colspan="5" style="color:var(--muted);">No properties synced yet.</td></tr></tbody>
           </table>
         </div>
       </div>
       <div class="card">
         <h2>Web Data Streams</h2>
-        <div class="table-wrap">
+        <div class="table-wrap" role="region" tabindex="0" aria-label="Web data streams">
           <table>
-            <thead><tr><th>Property</th><th>Stream</th><th>Measurement ID</th><th>Default URI</th></tr></thead>
+            <caption class="sr-only">Synced web data streams</caption>
+            <thead><tr><th scope="col">Property</th><th scope="col">Stream</th><th scope="col">Measurement ID</th><th scope="col">Default URI</th></tr></thead>
             <tbody id="tbl-streams"><tr><td colspan="4" style="color:var(--muted);">No streams synced yet.</td></tr></tbody>
           </table>
         </div>
       </div>
     </section>
 
-    <section class="tab-panel" id="tab-auditor">
+    <section class="tab-panel" id="tab-auditor" role="tabpanel" aria-labelledby="tab-btn-auditor" hidden>
       <div class="card gold-edge">
         <h2>Live Site GA4 &amp; Privacy Tag Auditor</h2>
         <div class="row">
           <div>
-            <label>Site URL (https://...)</label>
+            <label for="audit-url">Site URL (https://...)</label>
             <input id="audit-url" placeholder="https://example.org" />
           </div>
           <div>
-            <label>Expected Measurement ID (optional)</label>
+            <label for="audit-mid">Expected Measurement ID (optional)</label>
             <input id="audit-mid" placeholder="G-XXXXXXXXXX" />
           </div>
         </div>
         <div style="margin-bottom:10px;">
-          <label>Or paste inline HTML snippet (optional offline audit)</label>
+          <label for="audit-html">Or paste inline HTML snippet (optional offline audit)</label>
           <textarea id="audit-html" rows="3" placeholder="&lt;script async src='https://www.googletagmanager.com/gtag/js?id=G-...'&gt;&lt;/script&gt;"></textarea>
         </div>
-        <button id="btn-run-audit" class="gold">Run Tag Audit</button>
+        <button type="button" id="btn-run-audit" class="gold">Run Tag Audit</button>
       </div>
       <div class="card">
         <h2>Recent Tag Audits</h2>
-        <div class="table-wrap">
+        <div class="table-wrap" role="region" tabindex="0" aria-label="Recent tag audits">
           <table>
-            <thead><tr><th>URL</th><th>Status</th><th>Measurement IDs</th><th>GTM IDs</th><th>Issues</th></tr></thead>
+            <caption class="sr-only">Recent GA4 and privacy tag audits</caption>
+            <thead><tr><th scope="col">URL</th><th scope="col">Status</th><th scope="col">Measurement IDs</th><th scope="col">GTM IDs</th><th scope="col">Issues</th></tr></thead>
             <tbody id="tbl-audits"><tr><td colspan="5" style="color:var(--muted);">No audits recorded yet.</td></tr></tbody>
           </table>
         </div>
       </div>
     </section>
 
-    <section class="tab-panel" id="tab-vault">
+    <section class="tab-panel" id="tab-vault" role="tabpanel" aria-labelledby="tab-btn-vault" hidden>
       <div class="card">
         <h2>SQLite FTS5 Vault Search</h2>
         <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
+          <label class="sr-only" for="vault-q">Search FTS5 vault</label>
           <input id="vault-q" style="flex:1 1 160px;min-width:0;" placeholder="Search properties, streams, G-... tags, reports..." />
-          <button id="btn-search-vault" class="gold">Search</button>
+          <button type="button" id="btn-search-vault" class="gold">Search</button>
         </div>
-        <div class="table-wrap">
+        <div class="table-wrap" role="region" tabindex="0" aria-label="Vault search results">
           <table>
-            <thead><tr><th>Type</th><th>Record ID</th><th>Property</th><th>Title / Snippet</th></tr></thead>
+            <caption class="sr-only">Vault FTS5 search results</caption>
+            <thead><tr><th scope="col">Type</th><th scope="col">Record ID</th><th scope="col">Property</th><th scope="col">Title / Snippet</th></tr></thead>
             <tbody id="tbl-search"><tr><td colspan="4" style="color:var(--muted);">Enter a query to search the FTS5 vault.</td></tr></tbody>
           </table>
         </div>
       </div>
     </section>
 
-    <section class="tab-panel" id="tab-hosting">
+    <section class="tab-panel" id="tab-hosting" role="tabpanel" aria-labelledby="tab-btn-hosting" hidden>
       <div class="card gold-edge" id="hosting-card">
         <h2>Hosting &amp; Intranet (LAN) QR</h2>
         <div class="kv" id="kv-hosting" style="margin-bottom:12px;">
@@ -300,9 +333,9 @@ def render_dashboard_html() -> str:
           <div class="k">Auth Token</div><div class="v mono" id="host-tok">none</div>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button id="btn-enable-lan" class="gold">Enable Intranet (LAN)</button>
-          <button id="btn-disable-lan">Local Only</button>
-          <button id="btn-rotate-tok" class="cyan">Rotate Token</button>
+          <button type="button" id="btn-enable-lan" class="gold">Enable Intranet (LAN)</button>
+          <button type="button" id="btn-disable-lan">Local Only</button>
+          <button type="button" id="btn-rotate-tok" class="cyan">Rotate Token</button>
         </div>
       </div>
       <div class="card">
@@ -317,7 +350,7 @@ def render_dashboard_html() -> str:
   </main>
 
   <!-- Right Rail -->
-  <aside>
+  <aside aria-label="Ecosystem status and quick CLI commands">
     <div class="card">
       <h2>Ecosystem Status</h2>
       <div class="kv" id="kv-eco">
@@ -337,7 +370,7 @@ roshi-google-analytics-cli vault search "G-"</pre>
   </aside>
 </div>
 
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
 const CANONICAL_ORIGIN = "https://{CANONICAL_HOSTNAME}";
@@ -369,11 +402,36 @@ function toast(msg, err = false) {{
   window.__toastT = setTimeout(() => {{ el.style.display = "none"; }}, 3600);
 }}
 
-function switchTab(name) {{
-  document.querySelectorAll("nav.tabs button").forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
-  document.querySelectorAll(".tab-panel").forEach((p) => p.classList.toggle("active", p.id === "tab-" + name));
+function switchTab(name, focusTab) {{
+  document.querySelectorAll("#studioTabs [role='tab']").forEach((b) => {{
+    const active = b.dataset.tab === name;
+    b.classList.toggle("active", active);
+    b.setAttribute("aria-selected", active ? "true" : "false");
+    b.setAttribute("tabindex", active ? "0" : "-1");
+    if (active && focusTab) b.focus();
+  }});
+  document.querySelectorAll(".tab-panel").forEach((p) => {{
+    const active = p.id === "tab-" + name;
+    p.classList.toggle("active", active);
+    p.hidden = !active;
+  }});
 }}
-document.querySelectorAll("nav.tabs button").forEach((b) => b.addEventListener("click", () => switchTab(b.dataset.tab)));
+(function wireStudioTabs() {{
+  const bar = document.getElementById("studioTabs");
+  if (!bar) return;
+  bar.querySelectorAll("[role='tab']").forEach((b) => b.addEventListener("click", () => switchTab(b.dataset.tab, false)));
+  bar.addEventListener("keydown", (e) => {{
+    const tabs = Array.from(bar.querySelectorAll("[role='tab']"));
+    const idx = tabs.indexOf(document.activeElement);
+    if (idx === -1) return;
+    let nextIdx = -1;
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") nextIdx = (idx + 1) % tabs.length;
+    else if (e.key === "ArrowLeft" || e.key === "ArrowUp") nextIdx = (idx - 1 + tabs.length) % tabs.length;
+    else if (e.key === "Home") nextIdx = 0;
+    else if (e.key === "End") nextIdx = tabs.length - 1;
+    if (nextIdx >= 0) {{ e.preventDefault(); switchTab(tabs[nextIdx].dataset.tab, true); }}
+  }});
+}})();
 
 function esc(s) {{
   return String(s ?? "").replace(/[&<>\\"']/g, (c) => ({{ "&": "&amp;", "<": "&lt;", ">": "&gt;", '\\"': "&quot;", "'": "&#39;" }}[c]));
@@ -479,6 +537,63 @@ async function postHosting(payload) {{
 document.getElementById("btn-enable-lan").addEventListener("click", () => postHosting({{ mode: "intranet", require_auth: true }}));
 document.getElementById("btn-disable-lan").addEventListener("click", () => postHosting({{ mode: "local_only" }}));
 document.getElementById("btn-rotate-tok").addEventListener("click", () => postHosting({{ rotate_token: true }}));
+
+const STUDIO_LOCALES = ["en","es","fr","de","ja","ko","zh","ar","pt","hi"];
+const STUDIO_I18N = {{
+  en: {{ skip_main: "Skip to live Google Analytics Studio workspace", studio_title: "{DISPLAY_NAME}" }},
+  es: {{ skip_main: "Saltar al espacio de trabajo de Analytics", studio_title: "Estudio Google Analytics de Roshi" }},
+  fr: {{ skip_main: "Aller à l’espace de travail Analytics", studio_title: "Studio Google Analytics de Roshi" }},
+  de: {{ skip_main: "Zum Analytics-Arbeitsbereich springen", studio_title: "Roshis Google Analytics Studio" }},
+  ja: {{ skip_main: "Analytics ワークスペースへ移動", studio_title: "Roshi Google Analytics スタジオ" }},
+  ko: {{ skip_main: "Analytics 작업 공간으로 건너뛰기", studio_title: "Roshi Google Analytics 스튜디오" }},
+  zh: {{ skip_main: "跳到 Analytics 工作区", studio_title: "Roshi Google Analytics 工作室" }},
+  ar: {{ skip_main: "تخطي إلى مساحة عمل Analytics", studio_title: "استوديو Google Analytics من Roshi" }},
+  pt: {{ skip_main: "Ir para o espaço de trabalho Analytics", studio_title: "Estúdio Google Analytics da Roshi" }},
+  hi: {{ skip_main: "Analytics कार्यक्षेत्र पर जाएं", studio_title: "Roshi Google Analytics स्टूडियो" }}
+}};
+function normStudioLoc(t) {{
+  if (!t) return "";
+  const raw = String(t).trim().replace(/_/g, "-");
+  try {{
+    if (typeof Intl !== "undefined" && typeof Intl.Locale === "function") {{
+      const b = (new Intl.Locale(raw)).language.toLowerCase();
+      if (STUDIO_LOCALES.includes(b)) return b;
+    }}
+  }} catch (_) {{}}
+  const sub = raw.split("-")[0].toLowerCase();
+  return STUDIO_LOCALES.includes(sub) ? sub : "";
+}}
+function initStudioLoc() {{
+  try {{ const q = normStudioLoc(new URLSearchParams(window.location.search || "").get("lang")); if (q) return q; }} catch (_) {{}}
+  try {{ const sv = normStudioLoc(localStorage.getItem("roshi_locale")); if (sv) return sv; }} catch (_) {{}}
+  const arr = [...(Array.isArray(navigator.languages) ? navigator.languages : []), navigator.language].filter(Boolean);
+  for (const tag of arr) {{ const hit = normStudioLoc(tag); if (hit) return hit; }}
+  return "en";
+}}
+function applyStudioLoc(code, announce) {{
+  const l = normStudioLoc(code) || "en";
+  const d = STUDIO_I18N[l] || STUDIO_I18N.en;
+  document.documentElement.lang = l;
+  document.documentElement.dir = l === "ar" ? "rtl" : "ltr";
+  document.querySelectorAll("[data-i18n]").forEach((el) => {{
+    const k = el.getAttribute("data-i18n");
+    if (k && d[k]) el.textContent = d[k];
+  }});
+  const sel = document.getElementById("studioLangSelect");
+  if (sel) sel.value = l;
+  if (announce) {{
+    const st = document.getElementById("studioLiveStatus");
+    if (st) st.textContent = "Language switched to " + l;
+  }}
+}}
+applyStudioLoc(initStudioLoc(), false);
+const langSel = document.getElementById("studioLangSelect");
+if (langSel) {{
+  langSel.addEventListener("change", () => {{
+    applyStudioLoc(langSel.value, true);
+    try {{ localStorage.setItem("roshi_locale", langSel.value); }} catch (_) {{}}
+  }});
+}}
 
 refreshState();
 setInterval(() => {{ if (!document.hidden) refreshState(); }}, 15000);
