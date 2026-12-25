@@ -8,7 +8,8 @@
 
 - **Canonical URL:** `https://roshi.analytics.local/` (default port `8827`, `auto_start=False` on-demand via Server Manager)
 - **Storage Root:** `%LOCALAPPDATA%\TWiN\Roshi-MCP\google-analytics\` (`state/`, `vault/`, `exports/`, `logs/`)
-- **License:** MIT
+- **License:** MIT — see [LICENSE](LICENSE) · **Storefront:** [roshi.thewizardnexus.com](https://roshi.thewizardnexus.com/)
+- **Documentation Source:** [site/index.html](site/index.html) ([Capabilities](site/capabilities.html) · [Security](site/security.html) · [Setup](site/setup.html)) · [The Wizard Nexus](https://thewizardnexus.com/)
 
 ## Key Capabilities
 
@@ -52,3 +53,23 @@ python bootstrap_mcp.py --cli doctor
 | `delete_vault_artifact` | Dry-run-guarded removal of vaulted records (`dry_run=False, confirm=True`) |
 | `manage_hosting` | Studio daemon lifecycle & `local_only` / `intranet` LAN QR mode |
 | `open_dashboard` | Launch chromeless desktop Studio at `https://roshi.analytics.local/` |
+
+## Accessibility & Internationalization (WAI-ARIA 1.2 + 10 Locales)
+
+Both the documentation site ([`site/i18n.js`](site/i18n.js)) and the local Analytics Studio & Intranet sign-in experience ([`google_analytics_mcp/dashboard.py`](google_analytics_mcp/dashboard.py), [`google_analytics_mcp/hosting.py`](google_analytics_mcp/hosting.py), [`google_analytics_mcp/lan_share.py`](google_analytics_mcp/lan_share.py)) support standards-based accessibility and browser locale detection:
+
+- **WAI-ARIA 1.2 & Keyboard Ergonomics:** Semantic landmarks, skip-to-content navigation, accessible labels/live status announcements, responsive mobile navigation, and keyboard focus management.
+- **10 Languages with RTL Support (`Intl.Locale`):** Browser auto-detection and switcher support for `en`, `es`, `fr`, `de`, `ja`, `ko`, `zh`, `ar` (RTL `dir="rtl"`), `pt`, and `hi`.
+
+## The Wizard Nexus & Roshi Ecosystem
+
+**Roshi's Google Analytics MCP** (`v0.1.0`) is built by **RIAEvangelist (Roshi)** as part of **The Wizard Nexus (TWiN)** local-first AI & telemetry integrity ecosystem:
+
+- **The Wizard Nexus:** [https://thewizardnexus.com/](https://thewizardnexus.com/) · **Technology & Architecture:** [https://thewizardnexus.com/technology.html](https://thewizardnexus.com/technology.html)
+- **Roshi MCP Environment & Storefront:** [https://roshi.thewizardnexus.com/](https://roshi.thewizardnexus.com/)
+- **Companion TWiN Platforms:** **Redress** ([https://redress.thewizardnexus.com/](https://redress.thewizardnexus.com/)) · **Sentinel** ([https://sentinel.thewizardnexus.com/](https://sentinel.thewizardnexus.com/)) · **PreCrisis** ([https://precrisis.ai/](https://precrisis.ai/))
+- **Local Documentation Site Source:** [site/index.html](site/index.html) (`https://roshi.analytics.local/` Studio)
+
+## License
+
+MIT © [RIAEvangelist (Roshi)](LICENSE) — see [LICENSE](LICENSE). Commercial storefront & ecosystem information: [https://roshi.thewizardnexus.com/](https://roshi.thewizardnexus.com/).
